@@ -1,0 +1,46 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import "tailwindcss";
+
+/* Enable class-based dark mode for Tailwind v4 */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Default font */
+@theme {
+  --font-sans: 'Plus Jakarta Sans', sans-serif;
+}
+
+/* ── Shared input style used across dashboard forms ── */
+.inp {
+  width: 100%;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-family: var(--font-sans);
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  color: #1e293b;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.inp:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37,99,235,.10);
+}
+.inp::placeholder { color: #94a3b8; }
+
+.dark .inp {
+  background: #0d1117;
+  border-color: rgba(255,255,255,.10);
+  color: #e2e8f0;
+}
+.dark .inp::placeholder { color: #475569; }
+
+/* Optional: better default background & font smoothing */
+html, body {
+  height: 100%;
+}
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
