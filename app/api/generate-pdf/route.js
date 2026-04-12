@@ -1,8 +1,43 @@
 import { NextResponse } from "next/server";
 
-// ─── PDF Generation via Puppeteer ─────────────────────────────────────────────
-// No browser reuse — each request gets a fresh browser to avoid detached frame
-// errors. Slightly slower (~1-2s) but 100% reliable.
+const isDev = process.env.NODE_ENV === "development";
+
+async function getBrowser() {
+  if (isDev) {
+    // Local — puppeteer-core with system Chrome
+    const puppeteer = (await import("puppeteer-core")).default;
+    return puppeteer.launch({
+      headless: true,
+      executablePath:
+        process.platform === "darwin"
+          ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+          : process.platform === "win32"
+          ? "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+          : "/usr/bin/google-chrome",
+      args: [
+        "--no-sandbox",
+        "--disable-setuid-sandbox",
+        "--disable-dev-shm-usage",
+        "--disable-gpu",
+      ],
+    });
+  }
+
+  // Vercel / production — sparticuz chromium
+  const chromium  = (await import("@sparticuz/chromium-min")).default;
+  const puppeteer = (await import("puppeteer-core")).default;
+
+  const executablePath = await chromium.executablePath(
+    `https://github.com/Sparticuz/chromium/releases/download/v131.0.1/chromium-v131.0.1-pack.tar`
+  );
+
+  return puppeteer.launch({
+    args:            chromium.args,
+    defaultViewport: chromium.defaultViewport,
+    executablePath,
+    headless:        chromium.headless,
+  });
+}
 
 export async function POST(request) {
   let browser = null;
@@ -15,23 +50,9 @@ export async function POST(request) {
 
     const { html, invoiceNumber } = body;
 
-    const puppeteer = (await import("puppeteer")).default;
-
-    browser = await puppeteer.launch({
-      headless: "new",
-      args: [
-        "--no-sandbox",
-        "--disable-setuid-sandbox",
-        "--disable-dev-shm-usage",
-        "--disable-gpu",
-        "--no-first-run",
-        "--disable-extensions",
-      ],
-    });
-
+    browser = await getBrowser();
     const page = await browser.newPage();
 
-    // Block unnecessary resources for speed
     await page.setRequestInterception(true);
     page.on("request", (req) => {
       if (["stylesheet", "font", "media"].includes(req.resourceType())) {
@@ -60,10 +81,7 @@ export async function POST(request) {
 
   } catch (err) {
     console.error("[generate-pdf] Error:", err.message);
-    return NextResponse.json(
-      { error: err.message || "PDF generation failed" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: err.message || "PDF generation failed" }, { status: 500 });
 
   } finally {
     if (browser) browser.close().catch(() => {});
